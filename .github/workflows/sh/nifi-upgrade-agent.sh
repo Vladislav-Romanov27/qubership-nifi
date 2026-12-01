@@ -103,7 +103,7 @@ EOF
 )
 
 RUN_STATUS=0
-opencode run --auto "$PROMPT" || RUN_STATUS=$?
+opencode run --auto --variant medium "$PROMPT" || RUN_STATUS=$?
 
 if [ ! -s "$REPORT_FILE" ]; then
     echo "::warning::The agent did not write the report to $REPORT_FILE."

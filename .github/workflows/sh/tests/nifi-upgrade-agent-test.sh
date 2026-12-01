@@ -22,14 +22,16 @@ done
 EOF
 }
 
-# The opencode stub saves the prompt of opencode run to prompt and QUBERSHIP_NIFI_VERSION to qubership-version,
-# writes report to REPORT_FILE when the file report exists, and exits with the status in run-status, 0 by default.
+# The opencode stub saves the arguments of opencode run to run-args, the prompt to prompt, and QUBERSHIP_NIFI_VERSION
+# to qubership-version. It writes report to REPORT_FILE when the file report exists, and exits with the status in
+# run-status, 0 by default.
 # opencode db prints main.json for the query of the main session, and totals.json for any other query.
 stub_opencode() {
     stub opencode <<'EOF'
 #!/bin/bash
 case "$1" in
     run)
+        printf '%s\n' "$@" >run-args
         printf '%s' "${@: -1}" >prompt
         printf '%s' "$QUBERSHIP_NIFI_VERSION" >qubership-version
         if [ -f report ]; then
@@ -96,6 +98,13 @@ test_an_unreadable_project_version_fails_before_the_agent_runs() {
     assert_eq 1 "$STATUS" "exit status"
     assert_contains "$OUTPUT" "Cannot read the qubership-nifi version from pom.xml, found '\${revision}'" "output"
     assert_file_missing prompt
+}
+
+test_the_agent_uses_medium_reasoning_effort() {
+    setup_run
+    run_agent 2.7.3
+    assert_eq 0 "$STATUS" "exit status, output: $OUTPUT"
+    assert_eq medium "$(grep -A 1 -x -e --variant run-args | tail -n 1)" "reasoning effort"
 }
 
 test_the_prompt_carries_the_target_version_and_digest() {

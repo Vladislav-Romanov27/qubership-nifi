@@ -154,6 +154,14 @@ test_the_agent_uses_the_model_of_the_upgrade() {
         "$(grep -A 1 -x -e --model args-1 | tail -n 1)" "model"
 }
 
+test_the_agent_uses_medium_reasoning_effort() {
+    search_result NIFI-1
+    answer 1 "$(code_block "$(entry NIFI-1 workaround '[]')")"
+    run_analysis
+    assert_eq 0 "$STATUS" "exit status, output: $OUTPUT"
+    assert_eq medium "$(grep -A 1 -x -e --variant args-1 | tail -n 1)" "reasoning effort"
+}
+
 test_the_summary_counts_the_verdicts_and_lists_the_issues_without_model_or_issue_text() {
     search_result NIFI-1 NIFI-2 NIFI-3 NIFI-4
     answer 1 "$(code_block "$(entry NIFI-1 breaks-feature '["kafka","redis"]')" \
