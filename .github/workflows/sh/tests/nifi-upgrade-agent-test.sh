@@ -1,7 +1,7 @@
 #!/bin/bash
 # Tests for nifi-upgrade-agent.sh. mvn is replaced by a stub that prints the versions a test sets up, and opencode
 # by a stub that records the prompt and the environment of the agent run, and answers the database queries of
-# write_signature with the JSON files a test writes.
+# write_signature in nifi-upgrade-signature.sh with the JSON files a test writes.
 
 # shellcheck source=test-lib.sh
 . "$(dirname "${BASH_SOURCE[0]}")/test-lib.sh"
@@ -90,6 +90,7 @@ test_a_set_qubership_nifi_version_is_kept() {
 
 test_an_unreadable_project_version_fails_before_the_agent_runs() {
     setup_run
+    # shellcheck disable=SC2016
     echo '${revision}' >project-version
     run_agent 2.7.3
     assert_eq 1 "$STATUS" "exit status"

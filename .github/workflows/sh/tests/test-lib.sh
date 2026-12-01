@@ -11,6 +11,7 @@ export SH_DIR
 
 # Runs a command and keeps its exit status in STATUS and its stdout and stderr in OUTPUT, so that a test can
 # assert on a script that is expected to fail.
+# shellcheck disable=SC2034 # OUTPUT and STATUS are read by the test files that source this one.
 run() {
     set +e
     OUTPUT=$("$@" 2>&1)
@@ -70,10 +71,10 @@ run_tests() {
     for test_name in $(declare -F | awk '$3 ~ /^test_/ { print $3 }'); do
         total=$((total + 1))
         test_dir=$(mktemp -d)
+        TEST_DIR="$test_dir"
         set +e
         (
             set -euo pipefail
-            TEST_DIR="$test_dir"
             cd "$test_dir"
             mkdir -p bin
             PATH="$test_dir/bin:$PATH"

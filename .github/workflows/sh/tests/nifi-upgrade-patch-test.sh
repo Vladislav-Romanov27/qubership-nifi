@@ -13,7 +13,7 @@ E_ACUTE=$(printf '\xc3\xa9')
 init_repo() {
     TEST_ROOT="$PWD"
     git init -q repo
-    cd repo
+    cd repo || return
     git config user.email test@example.com
     git config user.name test
     git config core.autocrlf false
@@ -79,30 +79,52 @@ run_apply() {
 RUN_LINK_LINE="The release notes are in the release-notes artifact, and the other files of this run in the \
 upgrade-temp-data artifact, of [workflow run 42](https://github.com/owner/repo/actions/runs/42)."
 
-# Paths the upgrade may not change, one per protected pattern, and one with a non-ASCII character.
+# Paths the upgrade may not change, at least one per protected pattern, and one with a non-ASCII character. The
+# .new-tool paths are in no list, so only the pattern for names that start with "." in the root matches them.
+# Some paths, such as docs/agents.md, differ from the protected names only in case.
 protected_paths() {
     cat <<EOF
 .github/workflows/build.yml
 .codex/config.toml
+.opencode/agents/a.md
 .qubership/config.yml
 .mvn/maven.config
 agent-packages/kit/apm.yml
+.agents/skills/a/SKILL.md
 module/.agents/skills/a/SKILL.md
 .claude/skills/$E_ACUTE/SKILL.md
 docs/AGENTS.md
 CLAUDE.local.md
-opencode.jsonc
-mvnw.cmd
-renovate.json
 .gitattributes
+.gitmodules
 module/.gitattributes
+.cursor/rules/a.mdc
 module/.cursor/rules/a.mdc
 .gitignore
 .editorconfig
 .trivyignore
 .gitleaksignore
 .prettierignore
-apm.lock.yaml
+.new-tool/config.yml
+.new-toolrc
+module/.Claude/skills/a/SKILL.md
+module/.GitAttributes
+docs/agents.md
+EOF
+}
+
+# Files in the repository root other than Dockerfile and pom.xml, some with a name close to one of the two.
+other_root_files() {
+    cat <<EOF
+README.md
+opencode.json
+mvnw
+renovate.json
+apm.yml
+new-file.txt
+dockerfile
+Dockerfile.new
+pom.xml.bak
 EOF
 }
 
@@ -160,6 +182,39 @@ test_save_rejects_each_protected_path() {
     done < <(protected_paths)
 }
 
+test_save_rejects_each_other_root_file() {
+    local path
+    init_repo
+    while read -r path; do
+        write_file "$path" changed
+        run_save
+        assert_eq 1 "$STATUS" "exit status for $path"
+        assert_contains "$OUTPUT" "The change changes files in the repository root other than" "output for $path"
+        assert_contains "$OUTPUT" "$path" "output for $path"
+        assert_file_missing "$TEST_ROOT/out/changes.patch"
+        reset_repo
+    done < <(other_root_files)
+}
+
+test_save_accepts_dockerfile_and_pom_xml_in_the_root() {
+    init_repo
+    write_file Dockerfile changed
+    write_file pom.xml changed
+    run_save
+    assert_eq 0 "$STATUS" "exit status, output: $OUTPUT"
+}
+
+test_save_rejects_a_root_file_moved_to_a_directory() {
+    init_repo
+    write_file README.md readme
+    git add --all
+    git commit -q -m readme
+    git mv README.md docs/README.md
+    run_save
+    assert_eq 1 "$STATUS" "exit status"
+    assert_contains "$OUTPUT" "The change changes files in the repository root other than" "output"
+}
+
 test_save_rejects_a_file_moved_out_of_a_protected_path() {
     init_repo
     git mv .github/opencode.json docs/opencode.json
@@ -170,13 +225,14 @@ test_save_rejects_a_file_moved_out_of_a_protected_path() {
 
 test_save_accepts_paths_that_only_resemble_protected_ones() {
     init_repo
-    write_file docs/agents.md changed
+    write_file docs/agents-guide.md changed
     write_file docs/opencode.json changed
     write_file src/github/a.txt changed
     write_file nifi-config/claude/a.txt changed
-    write_file AGENTS.txt changed
+    write_file docs/AGENTS.txt changed
     write_file module/.gitignore changed
     write_file module/.editorconfig changed
+    write_file module/.new-tool/config.yml changed
     run_save
     assert_eq 0 "$STATUS" "exit status, output: $OUTPUT"
 }
@@ -268,6 +324,20 @@ test_apply_rejects_each_protected_path() {
     done < <(protected_paths)
 }
 
+test_apply_rejects_each_other_root_file() {
+    local path
+    init_repo
+    while read -r path; do
+        write_file "$path" changed
+        make_patch
+        run_apply
+        assert_eq 1 "$STATUS" "exit status for $path"
+        assert_contains "$OUTPUT" "The patch changes files in the repository root other than" "output for $path"
+        assert_contains "$OUTPUT" "$path" "output for $path"
+        reset_repo
+    done < <(other_root_files)
+}
+
 # Puts a git stub first on PATH that fails git diff --name-only, the command that lists the paths for the
 # protected path check, and passes every other command to the real git.
 stub_failing_name_only_diff() {
@@ -305,6 +375,7 @@ test_apply_fails_when_git_cannot_list_the_changed_paths() {
 
 test_the_protected_path_check_fails_on_an_invalid_pattern() {
     . "$SH_DIR/nifi-upgrade-checks.sh"
+    # shellcheck disable=SC2034 # read by check_protected_paths from nifi-upgrade-checks.sh
     PROTECTED_PATHS='('
     run check_protected_paths "The change" < <(printf 'docs/a.txt\0')
     assert_eq 1 "$STATUS" "exit status"
@@ -317,6 +388,13 @@ test_the_protected_path_check_passes_when_no_path_is_protected() {
     run check_protected_paths "The change" < <(printf 'docs/a.txt\0nifi-config/b.txt\0')
     assert_eq 0 "$STATUS" "exit status, output: $OUTPUT"
     assert_eq "" "$OUTPUT" "output"
+}
+
+test_the_root_file_check_rejects_a_name_that_joins_the_allowed_names_with_a_newline() {
+    . "$SH_DIR/nifi-upgrade-checks.sh"
+    run check_root_files "The change" < <(printf 'Dockerfile\npom.xml\0')
+    assert_eq 1 "$STATUS" "exit status"
+    assert_contains "$OUTPUT" "The change changes files in the repository root other than" "output"
 }
 
 run_tests
