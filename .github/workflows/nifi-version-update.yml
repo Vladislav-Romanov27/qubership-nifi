@@ -271,6 +271,10 @@ jobs:
           set -euo pipefail
           CURRENT=$(sed -n "s/.*NIFI_VERSION='\([0-9.]*\)'.*/\1/p" ./Dockerfile | head -1)
           bash .claude/skills/nifi-known-issues-skill/scripts/searchJiraIssues.sh "$CURRENT" "$NIFI_VERSION"
+          # TODO: Remove the next three lines after the test run. They keep only the first 8 issues.
+          ISSUES_FILE="upgrade-temp-data/known-issues/jira-issues-$NIFI_VERSION.json"
+          jq '.issues |= .[:8] | .total = (.issues | length)' "$ISSUES_FILE" > "$ISSUES_FILE.tmp"
+          mv "$ISSUES_FILE.tmp" "$ISSUES_FILE"
           TOTAL=$(jq '.total' "upgrade-temp-data/known-issues/jira-issues-$NIFI_VERSION.json")
           echo "total=$TOTAL" >> "$GITHUB_OUTPUT"
 
