@@ -40,10 +40,11 @@ classify() {
     jq -c '{current, target, keywords, duplicates, issues}' "$ISSUES_FILE" >"$work_dir/input.json" || return 1
 
     # With a title, opencode does not send the issues to a model in one more request to name the session.
+    # TODO: Remove --print-logs and --log-level after the test run. They print the opencode log to stderr.
     (cd "$work_dir/empty" \
         && OPENCODE_CONFIG="$ROOT_DIR/.github/opencode-known-issues.json" \
             timeout -k 30s 10m opencode run --agent nifi-known-issues --model "$model" \
-                --title "NiFi known issues" --format json "$message" \
+                --title "NiFi known issues" --format json --print-logs --log-level INFO "$message" \
                 <"$work_dir/input.json") >"$work_dir/events.json" || status=$?
     # timeout exits with 124 when opencode stops on TERM, and with 137 when it needs KILL 30 seconds later.
     if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
