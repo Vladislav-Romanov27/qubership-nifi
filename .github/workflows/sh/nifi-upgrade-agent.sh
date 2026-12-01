@@ -34,7 +34,7 @@ mkdir -p "$(dirname "$REPORT_FILE")" "$(dirname "$SIGNATURE_FILE")"
 
 # Prints the value of a property of the root pom.xml.
 evaluate_pom() {
-    mvn --batch-mode --no-transfer-progress --non-recursive --quiet help:evaluate \
+    mvn --batch-mode --no-transfer-progress --non-recursive help:evaluate \
         -Dexpression="$1" -DforceStdout
 }
 
