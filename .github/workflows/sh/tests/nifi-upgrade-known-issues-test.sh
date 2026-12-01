@@ -54,7 +54,7 @@ entry() {
     jq -n -c --arg key "$key" --arg verdict "$verdict" --argjson keywords "$keywords" \
         --arg suspicious "$suspicious" --arg introduced_by "$introduced_by" \
         '{key: $key, verdict: $verdict, keywords: $keywords, introduced_by: $introduced_by,
-          suspicious: $suspicious, impact: "Impact line of \($key) for @someone"}'
+            suspicious: $suspicious, impact: "Impact line of \($key) for @someone"}'
 }
 
 # Writes the events of run $1, with the text $2 as the answer of the agent.
