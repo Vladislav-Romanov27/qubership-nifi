@@ -66,7 +66,7 @@ EOF
 
 run_agent() {
     run env JAVA_HOME=/opt/jdk NIFI_VERSION=2.13.0 NIFI_DIGEST=sha256:abc REPORT_FILE=upgrade-temp-data/pr-body.md \
-        GITHUB_ACTOR=octocat GITHUB_TOKEN=ghs-token OPENCODE_API_KEY=sk-key XDG_CONFIG_HOME=/home/runner/.config \
+        GITHUB_ACTOR=octocat GITHUB_TOKEN=ghs-token OPENAI_API_KEY=sk-key XDG_CONFIG_HOME=/home/runner/.config \
         bash "$SH_DIR/nifi-upgrade-run-agent.sh"
 }
 
@@ -86,9 +86,9 @@ GITHUB_TOKEN=ghs-token
 JAVA_HOME=/opt/jdk
 NIFI_DIGEST=sha256:abc
 NIFI_VERSION=2.13.0
-OPENCODE_API_KEY=sk-key
+OPENAI_API_KEY=sk-key
 REPORT_FILE=upgrade-temp-data/pr-body.md' \
-        "$(grep -E '^(CI|GITHUB_ACTOR|GITHUB_TOKEN|JAVA_HOME|NIFI_DIGEST|NIFI_VERSION|OPENCODE_API_KEY|REPORT_FILE)=' \
+        "$(grep -E '^(CI|GITHUB_ACTOR|GITHUB_TOKEN|JAVA_HOME|NIFI_DIGEST|NIFI_VERSION|OPENAI_API_KEY|REPORT_FILE)=' \
             agent-home/agent-env | sort)" \
         "variables of the agent"
 }

@@ -13,7 +13,7 @@
 #   NIFI_VERSION, NIFI_DIGEST       target Apache NiFi version and the digest of its image
 #   REPORT_FILE                     file that the agent writes its report to
 #   GITHUB_ACTOR, GITHUB_TOKEN      credentials for GitHub Packages, read by the Maven settings of setup-java
-#   OPENCODE_API_KEY                key of the model provider
+#   OPENAI_API_KEY                  OpenAI API key, from the OPENCODE_API_KEY secret
 #   AGENT_USER                      user that runs the agent, nifi-agent by default
 #   AGENT_PATH                      PATH of the agent, JAVA_HOME/bin:/usr/local/bin:/usr/bin:/bin by default
 
@@ -47,7 +47,7 @@ stop_agent_processes() {
 
 AGENT_STATUS=0
 sudo -u "$AGENT_USER" -H \
-    --preserve-env=CI,JAVA_HOME,AGENT_PATH,NIFI_VERSION,NIFI_DIGEST,REPORT_FILE,GITHUB_ACTOR,GITHUB_TOKEN,OPENCODE_API_KEY \
+    --preserve-env=CI,JAVA_HOME,AGENT_PATH,NIFI_VERSION,NIFI_DIGEST,REPORT_FILE,GITHUB_ACTOR,GITHUB_TOKEN,OPENAI_API_KEY \
     bash -c 'export PATH="$AGENT_PATH" XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share" \
             XDG_CACHE_HOME="$HOME/.cache" XDG_STATE_HOME="$HOME/.local/state"
         cd ~/repo && exec bash .github/workflows/sh/nifi-upgrade-agent.sh' || AGENT_STATUS=$?

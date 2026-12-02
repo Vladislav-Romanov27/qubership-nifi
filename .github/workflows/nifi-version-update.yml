@@ -119,7 +119,7 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ github.token }}
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         run: bash .github/workflows/sh/nifi-upgrade-run-agent.sh
 
       # The agent changed only its own copy of the repository, because the setup step closed the runner home to other
@@ -280,7 +280,7 @@ jobs:
 
       - name: Classify known issues
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         run: bash .github/workflows/sh/nifi-upgrade-known-issues.sh
 
       # This step and the next one run even when the analysis fails, so that the pull request says so.

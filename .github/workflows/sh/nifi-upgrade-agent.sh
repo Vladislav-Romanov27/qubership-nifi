@@ -14,8 +14,8 @@
 #                      in pom.xml without -SNAPSHOT for a patch upgrade of Apache NiFi, and the next minor
 #                      release for a minor one: 2.3.2-SNAPSHOT gives 2.3.2 and 2.4.0
 #   OPENCODE_CONFIG    opencode configuration file, .github/opencode.json by default
-#   OPENCODE_API_KEY   key for the model provider; the opencode provider reads it as is, and another provider
-#                      reads it when the configuration sets its apiKey option to {env:OPENCODE_API_KEY}
+#   OPENAI_API_KEY     OpenAI API key, read by the openai provider of opencode; the workflow sets it from the
+#                      OPENCODE_API_KEY secret
 
 set -euo pipefail
 

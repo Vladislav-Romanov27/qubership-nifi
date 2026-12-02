@@ -13,7 +13,7 @@
 # Environment:
 #   NIFI_VERSION      target Apache NiFi version, for example 2.13.0
 #   SIGNATURE_FILE    path of the AI agent signature; upgrade-temp-data/agent-signature.md by default
-#   OPENCODE_API_KEY  key for the model provider, read by opencode
+#   OPENAI_API_KEY    OpenAI API key, from the OPENCODE_API_KEY secret, read by opencode
 
 set -euo pipefail
 
