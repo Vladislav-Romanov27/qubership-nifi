@@ -177,15 +177,11 @@ An AI model gave these verdicts from the text of the Jira issues. Review the det
 
 Breaks a feature:
 
-- [NIFI-1](https://issues.apache.org/jira/browse/NIFI-1) (kafka, redis)
-
-Has a workaround:
-
-- [NIFI-2](https://issues.apache.org/jira/browse/NIFI-2)
+- NIFI-1 (kafka, redis)
 
 Suspicious content, read these issues in Jira:
 
-- [NIFI-3](https://issues.apache.org/jira/browse/NIFI-3)' \
+- NIFI-3' \
         "$(tr -d '\r' <"$DATA_DIR/known-issues-summary-2.13.0.md")" "summary"
     assert_contains "$(cat "$DATA_DIR/known-issues-2.13.0.md")" "Impact line of NIFI-1" "detailed report"
 }

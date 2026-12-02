@@ -13,7 +13,7 @@
 #   NIFI_VERSION, NIFI_DIGEST       target Apache NiFi version and the digest of its image
 #   REPORT_FILE                     file that the agent writes its report to
 #   GITHUB_ACTOR, GITHUB_TOKEN      credentials for GitHub Packages, read by the Maven settings of setup-java
-#   OPENAI_API_KEY                  OpenAI API key, from the OPENCODE_API_KEY secret
+#   OPENAI_API_KEY                  OpenAI API key, read by opencode
 #   AGENT_USER                      user that runs the agent, nifi-agent by default
 #   AGENT_PATH                      PATH of the agent, JAVA_HOME/bin:/usr/local/bin:/usr/bin:/bin by default
 

@@ -5,6 +5,7 @@
 # the upgrade.
 # Also writes the summary for the pull request comment to known-issues-summary-<version>.md in the same directory. It
 # holds only counts, issue keys, verdicts, and keywords, because the impact lines and the Jira fields are untrusted.
+# The issue keys are plain text, without links to Jira.
 # Exits with 2 when the classification has problems, so that the caller can ask the agent again, and with another
 # non-zero status on any other error.
 set -Eeuo pipefail
@@ -218,7 +219,7 @@ jq -r --slurpfile cls "$CLASSIFICATION_FILE" --argjson introduced "$INTRODUCED" 
       def section($title; f): ($rows | map(select(f))) as $found
           | if $found == [] then empty else
               "", $title, "",
-              ($found[] | "- \(.key | link)" + (if .keywords == [] then "" else " (\(.keywords | join(", ")))" end))
+              ($found[] | "- \(.key)" + (if .keywords == [] then "" else " (\(.keywords | join(", ")))" end))
             end;
       "## Known issues for Apache NiFi \($target)", "",
       "Issues found: \($rows | length) (breaks-feature: \(count("breaks-feature")), "
@@ -228,7 +229,6 @@ jq -r --slurpfile cls "$CLASSIFICATION_FILE" --argjson introduced "$INTRODUCED" 
             + "Review the detailed report before you merge."
        end),
       section("Breaks a feature:"; .verdict == "breaks-feature"),
-      section("Has a workaround:"; .verdict == "workaround"),
       section("Suspicious content, read these issues in Jira:"; .suspicious == "yes")
 ' "$ISSUES_FILE" > "$SUMMARY_FILE"
 

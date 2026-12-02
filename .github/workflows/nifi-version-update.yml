@@ -12,9 +12,6 @@ on:
 
 permissions: {}
 
-env:
-  OPENCODE_VERSION: '1.19.4'
-
 concurrency:
   group: maintenance-${{ github.workflow }}
   cancel-in-progress: false
@@ -71,13 +68,14 @@ jobs:
       - name: Create branch
         run: git switch -c "$BRANCH"
 
+      # Restores the cache that maven-build.yaml saves, with the dependencies of the unit tests. The job does not save
+      # the cache, so that its own Maven repository, without those dependencies, never takes that key.
       - name: Cache Maven dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2
-          key: ${{ runner.os }}-maven-it-${{ hashFiles('**/pom.xml') }}
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
-            ${{ runner.os }}-maven-it-
             ${{ runner.os }}-maven-
 
       - name: Set up JDK
@@ -89,8 +87,16 @@ jobs:
           server-username: GITHUB_ACTOR
           server-password: GITHUB_TOKEN
 
+      # npm ci installs the exact versions and checksums of package-lock.json. The tool cache is outside the runner
+      # home, which the setup step closes to the agent user.
       - name: Install opencode
-        run: npm install --global "opencode-ai@${OPENCODE_VERSION}"
+        run: |
+          set -euo pipefail
+          OPENCODE_DIR="$RUNNER_TOOL_CACHE/opencode"
+          mkdir -p "$OPENCODE_DIR"
+          cp .github/opencode-npm/package.json .github/opencode-npm/package-lock.json "$OPENCODE_DIR/"
+          npm ci --prefix "$OPENCODE_DIR" --no-audit --no-fund
+          sudo ln -sf "$OPENCODE_DIR/node_modules/.bin/opencode" /usr/local/bin/opencode
 
       - name: Prepare reference data with Docker
         env:
@@ -119,7 +125,7 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ github.token }}
-          OPENAI_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: bash .github/workflows/sh/nifi-upgrade-run-agent.sh
 
       # The agent changed only its own copy of the repository, because the setup step closed the runner home to other
@@ -131,11 +137,11 @@ jobs:
       # Runs before any upload, and even when the agent fails, so that neither secret leaves the job in an
       # artifact or the patch. The agent could have changed the script in the working tree, so it runs as of the
       # commit of this run.
-      - name: Check that the changes do not contain OPENCODE_API_KEY or GITHUB_TOKEN
+      - name: Check that the changes do not contain OPENAI_API_KEY or GITHUB_TOKEN
         id: secret-check
         if: ${{ always() }}
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -144,7 +150,7 @@ jobs:
           bash "$SCRIPT"
 
       # Runs even when the agent fails, because those are the runs the files help to debug, but not when the files
-      # contain OPENCODE_API_KEY or GITHUB_TOKEN.
+      # contain OPENAI_API_KEY or GITHUB_TOKEN.
       - name: Upload upgrade-temp-data
         if: ${{ always() && steps.secret-check.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -274,13 +280,20 @@ jobs:
           TOTAL=$(jq '.total' "upgrade-temp-data/known-issues/jira-issues-$NIFI_VERSION.json")
           echo "total=$TOTAL" >> "$GITHUB_OUTPUT"
 
+      # npm ci installs the exact versions and checksums of package-lock.json.
       - name: Install opencode
         if: ${{ steps.search.outputs.total != '0' }}
-        run: npm install --global "opencode-ai@${OPENCODE_VERSION}"
+        run: |
+          set -euo pipefail
+          OPENCODE_DIR="$RUNNER_TOOL_CACHE/opencode"
+          mkdir -p "$OPENCODE_DIR"
+          cp .github/opencode-npm/package.json .github/opencode-npm/package-lock.json "$OPENCODE_DIR/"
+          npm ci --prefix "$OPENCODE_DIR" --no-audit --no-fund
+          sudo ln -sf "$OPENCODE_DIR/node_modules/.bin/opencode" /usr/local/bin/opencode
 
       - name: Classify known issues
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: bash .github/workflows/sh/nifi-upgrade-known-issues.sh
 
       # This step and the next one run even when the analysis fails, so that the pull request says so.

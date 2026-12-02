@@ -1,13 +1,13 @@
 #!/bin/bash
-# Fails when OPENCODE_API_KEY, the key of the model provider, or GITHUB_TOKEN is in a file under upgrade-temp-data/
+# Fails when OPENAI_API_KEY, the key of the model provider, or GITHUB_TOKEN is in a file under upgrade-temp-data/
 # or in a file that the agent changed or added, so that neither secret leaves the job in an artifact or the patch.
 # Looks for each secret as is and encoded in base64 or hex, in the names and the contents of the files. GitHub masks a
 # secret in the log, but not in an artifact or a commit. Prints the names of the files with a secret in their content,
 # but not a name with a secret in it. Skips a secret that is empty.
 #
 # Environment:
-#   OPENCODE_API_KEY, GITHUB_TOKEN  secrets to look for
-#   TEMP_DATA_DIR                   directory that the workflow uploads as artifacts, upgrade-temp-data by default
+#   OPENAI_API_KEY, GITHUB_TOKEN  secrets to look for
+#   TEMP_DATA_DIR                 directory that the workflow uploads as artifacts, upgrade-temp-data by default
 
 set -euo pipefail
 
@@ -115,9 +115,9 @@ main() {
     # The changes are staged, so that git grep --cached searches the added files as well as the changed ones.
     git add --all
     # check_contents prints paths, so the paths are checked for both secrets first.
-    check_names OPENCODE_API_KEY "$temp_data_dir"
+    check_names OPENAI_API_KEY "$temp_data_dir"
     check_names GITHUB_TOKEN "$temp_data_dir"
-    check_contents OPENCODE_API_KEY "$temp_data_dir"
+    check_contents OPENAI_API_KEY "$temp_data_dir"
     check_contents GITHUB_TOKEN "$temp_data_dir"
 }
 
