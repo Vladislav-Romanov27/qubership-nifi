@@ -10,7 +10,7 @@
 # Jira is searched without credentials.
 #
 # Starting a run:
-# - The schedule starts the workflow every Saturday. It picks the newest version that is old enough: 7 days for a
+# - The schedule starts the workflow every Thursday. It picks the newest version that is old enough: 7 days for a
 #   patch version, 14 days for a minor version.
 # - "Run workflow" on the Actions tab starts it by hand. The nifi-version input names the version, and the minimum
 #   age does not apply to it; when the input is empty, the run picks the version as the schedule does.
@@ -34,7 +34,7 @@ on:
         required: false
         type: string
   schedule:
-    - cron: "0 22 * * 6" # every Saturday at 22:00 UTC
+    - cron: "0 23 * * 4" # every Thursday at 23:00 UTC
 
 permissions: {}
 
