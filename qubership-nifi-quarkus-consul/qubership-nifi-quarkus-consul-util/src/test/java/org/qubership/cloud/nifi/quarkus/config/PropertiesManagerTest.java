@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
 @QuarkusTest
 @QuarkusTestResource(ConsulTestResource.class)
 @TestProfile(PropertiesManagerTestProfile.class)
+@Tag("DockerBased")
 public class PropertiesManagerTest {
 
     private static final Logger LOG = LoggerFactory.getLogger(PropertiesManagerTest.class);

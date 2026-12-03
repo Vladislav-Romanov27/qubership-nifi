@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 @Tag("DockerBased")
 @QuarkusMainTest
 @QuarkusTestResource(ConsulTestResource.class)
+@Tag("DockerBased")
 class NifiPropertiesApplicationTest {
     /**
      * Consul container instance.
