@@ -1,10 +1,7 @@
-ARG BASE_IMAGE_VERSION='25-alpine-2.5.0'
-ARG BASE_IMAGE_VERSION_SHA256='sha256:dde157e5a55583c4b7bb71582b92118dae95ad33a3a0171b9b03db3df580b5c5'
-
-FROM ghcr.io/netcracker/qubership-java-base:$BASE_IMAGE_VERSION@$BASE_IMAGE_VERSION_SHA256
+FROM ghcr.io/netcracker/qubership-java-base:25-alpine-2.6.1@sha256:975814ab8cc45184da7efe36b0595c95b2c70866bde7a8d66b0c5ab7293e1779
 
 USER root
-RUN apk add --no-cache git=2.54.0-r0 jq=1.8.2-r0
+RUN apk add --no-cache git=2.54.1-r0 jq=1.8.2-r0
 
 USER 10001
 COPY --chown=10001:10001 qubership-nifi-tools/qubership-nifi-flow-diff-cli-deps/target/lib /opt/flow-diff/lib/

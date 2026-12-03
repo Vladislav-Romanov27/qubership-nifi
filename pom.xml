@@ -21,7 +21,7 @@
     <groupId>org.qubership.nifi</groupId>
     <artifactId>nifi</artifactId>
     <packaging>pom</packaging>
-    <version>2.8.7-SNAPSHOT</version>
+    <version>2.10.3-SNAPSHOT</version>
 
     <name>${project.groupId}:${project.artifactId}</name>
     <description>qubership-nifi is a fork of Apache NiFi, containing additional NARs and various configuration features</description>
@@ -52,45 +52,46 @@
         <maven.compiler.source>25</maven.compiler.source>
         <maven.compiler.target>25</maven.compiler.target>
         <maven.compiler.release>25</maven.compiler.release>
-        <surefire-plugin.version>3.6.0</surefire-plugin.version>
-        <failsafe-plugin.version>3.6.0</failsafe-plugin.version>
+        <surefire-plugin.version>3.6.1</surefire-plugin.version>
+        <failsafe-plugin.version>3.6.1</failsafe-plugin.version>
         <compiler-plugin.version>3.16.0</compiler-plugin.version>
         <jar-plugin.version>3.5.1</jar-plugin.version>
-        <central-publishing.plugin.version>0.11.0</central-publishing.plugin.version>
+        <central-publishing.plugin.version>0.12.0</central-publishing.plugin.version>
         <nifi.version>2.10.0</nifi.version>
         <nifi-api.version>2.9.0</nifi-api.version>
         <nifi.nar.plugin.version>2.1.0</nifi.nar.plugin.version>
         <nifi.cassandra.nar.version>2.0.0-M2</nifi.cassandra.nar.version>
         <nifi.kafka_2_6.nar.version>2.0.0-M4</nifi.kafka_2_6.nar.version>
         <pmd.version>3.28.0</pmd.version>
-        <jacoco.version>0.8.15</jacoco.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <resources.version>3.1.0</resources.version>
-        <testcontainers.version>2.0.2</testcontainers.version>
-        <flatten-maven-plugin.version>1.2.7</flatten-maven-plugin.version>
-        <logback.version>1.5.34</logback.version>
+        <testcontainers.version>2.0.5</testcontainers.version>
+        <flatten-maven-plugin.version>1.10.0</flatten-maven-plugin.version>
+        <logback.version>1.6.8</logback.version>
         <hikari.cp.version>5.1.0</hikari.cp.version>
-        <okhttp.mockwebserver.version>5.5.0</okhttp.mockwebserver.version>
-        <junit.jupiter.version>6.0.1</junit.jupiter.version>
-        <mockito.version>5.23.0</mockito.version>
-        <json.smart.version>2.6.0</json.smart.version>
-        <com-google-guava.version>32.1.3-jre</com-google-guava.version>
-        <h2.version>2.2.220</h2.version>
+        <okhttp.mockwebserver.version>5.5.1</okhttp.mockwebserver.version>
+        <junit.jupiter.version>6.1.3</junit.jupiter.version>
+        <mockito.version>5.24.0</mockito.version>
+        <awaitility.version>4.3.0</awaitility.version>
+        <json.smart.version>2.6.1</json.smart.version>
+        <com-google-guava.version>33.7.2-jre</com-google-guava.version>
+        <h2.version>2.5.252</h2.version>
         <spring-framework.version>7.0.8</spring-framework.version>
-        <postgresql.jdbc.version>42.7.13</postgresql.jdbc.version>
-        <ojdbc.version>19.3.0.0</ojdbc.version>
+        <postgresql.jdbc.version>42.7.15</postgresql.jdbc.version>
+        <ojdbc.version>19.33.0.0</ojdbc.version>
         <lombok.version>1.18.48</lombok.version>
-        <jgit.version>7.8.0.202609011348-r</jgit.version>
+        <jgit.version>7.8.1.202611041320-r</jgit.version>
         <snakeyaml.version>2.7</snakeyaml.version>
         <commons-csv.version>1.14.1</commons-csv.version>
         <micrometer.version>1.12.13</micrometer.version>
         <!--jackson and slf4j versions for direct dependencies-->
         <!--NiFi NARs use imported dependencies from NiFi BOMs-->
-        <jackson.databind.version>2.21.7</jackson.databind.version>
-        <slf4j.version>2.0.18</slf4j.version>
+        <jackson.databind.version>2.23.0</jackson.databind.version>
+        <slf4j.version>2.0.20</slf4j.version>
 
         <!-- Version for provided artifact -->
-        <jedis.version>7.5.2</jedis.version>
-        <spring.data.redis.version>4.1.0</spring.data.redis.version>
+        <jedis.version>8.0.1</jedis.version>
+        <spring.data.redis.version>4.1.1</spring.data.redis.version>
         <!--skipUnitTests default value-->
         <skipUnitTests>false</skipUnitTests>
     </properties>
@@ -103,6 +104,7 @@
         <module>qubership-bundle</module>
         <module>qubership-nifi-db-bundle</module>
         <module>qubership-nifi-lookup-services</module>
+        <module>qubership-nifi-http-bundle</module>
         <module>qubership-nifi-flow-analysis-rules</module>
         <module>qubership-nifi-deps</module>
         <module>qubership-test-bundle</module>
@@ -119,7 +121,7 @@
             <plugin>
                 <groupId>com.github.spotbugs</groupId>
                 <artifactId>spotbugs-maven-plugin</artifactId>
-                <version>3.1.12.2</version>
+                <version>4.10.5.0</version>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -131,6 +133,18 @@
 
 
     <profiles>
+        <profile>
+            <id>skip-docker-tests</id>
+            <activation>
+                <property>
+                    <name>skipDockerTests</name>
+                    <value>true</value>
+                </property>
+            </activation>
+            <properties>
+                <excludedGroups>DockerBased</excludedGroups>
+            </properties>
+        </profile>
         <profile>
             <id>default</id>
             <activation>
@@ -308,7 +322,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
-                <version>3.6.0</version>
+                <version>3.6.1</version>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -346,12 +360,12 @@
                     <dependency>
                         <groupId>net.sourceforge.pmd</groupId>
                         <artifactId>pmd-java</artifactId>
-                        <version>7.27.0</version>
+                        <version>7.29.0</version>
                     </dependency>
                     <dependency>
                         <groupId>net.sourceforge.pmd</groupId>
                         <artifactId>pmd-core</artifactId>
-                        <version>7.27.0</version>
+                        <version>7.29.0</version>
                     </dependency>
                 </dependencies>
             </plugin>
@@ -411,7 +425,7 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>versions-maven-plugin</artifactId>
-                <version>2.18.0</version>
+                <version>2.25.3</version>
             </plugin>
         </plugins>
         <pluginManagement>
@@ -419,7 +433,7 @@
                 <plugin>
                     <groupId>org.sonarsource.scanner.maven</groupId>
                     <artifactId>sonar-maven-plugin</artifactId>
-                    <version>3.6.0.1398</version>
+                    <version>3.11.0.3922</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -431,10 +445,13 @@
                         <includeTestSourceDirectory>true</includeTestSourceDirectory>
                     </configuration>
                     <dependencies>
+                        <!-- Keep this version equal to the checkstyle version that the super-linter
+                             action in .github/workflows/super-linter.yaml ships, because both read
+                             .github/linters/sun_checks.xml. -->
                         <dependency>
                             <groupId>com.puppycrawl.tools</groupId>
                             <artifactId>checkstyle</artifactId>
-                            <version>13.11.0</version>
+                            <version>13.6.0</version>
                         </dependency>
                     </dependencies>
                 </plugin>

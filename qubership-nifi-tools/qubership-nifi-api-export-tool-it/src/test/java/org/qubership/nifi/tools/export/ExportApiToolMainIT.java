@@ -19,6 +19,7 @@ package org.qubership.nifi.tools.export;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,8 +30,8 @@ import java.nio.file.Path;
  * Integration tests that spin up a real NiFi container via TestContainers,
  * run the full Main pipeline, and verify the output file structure.
  * These tests require Docker and take several minutes each.
- * Run selectively: mvn test -pl qubership-nifi-api-export-tool -Dgroups=docker
  */
+@Tag("DockerBased")
 class ExportApiToolMainIT {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -42,7 +43,7 @@ class ExportApiToolMainIT {
     @Test
     void testMainNifi2xProducesValidOutput() throws Exception {
         Main.main(new String[]{
-            "--version", "2.10.0",
+            "--version", "2.12.0",
             "--output-dir", tempDir.toString(),
             "--timeout", "90",
             "--port", "18443"

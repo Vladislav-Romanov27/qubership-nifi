@@ -37,6 +37,7 @@ services:
       - 127.0.0.1:9892:9892
       - 127.0.0.1:9893:9893
       - 127.0.0.1:12981:12981
+      - 127.0.0.1:12982:12982
       - 127.0.0.1:9192:9192
       - 127.0.0.1:12971:12971
       - 127.0.0.1:12911:12911
@@ -129,7 +130,7 @@ services:
       timeout: 3s
       retries: 12
   keycloak:
-    image: keycloak/keycloak:26.7.4@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c
+    image: keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
     hostname: keycloak
     restart: on-failure:3
     depends_on:
@@ -170,7 +171,7 @@ services:
       retries: 24
       start_period: 15s
   postgresql:
-    image: postgres:16.15@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     ports:
       - "127.0.0.1:5430:5432"
     volumes:
@@ -190,7 +191,7 @@ services:
       timeout: 5s
       retries: 12
   redis:
-    image: redis:8.10.1@sha256:8a1efc5f479551822b47424ccae982026b633f28818eab0387348120a61e10e2
+    image: redis:8.10.3@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53
     ports:
       - "127.0.0.1:26379:6379"
     container_name: redis

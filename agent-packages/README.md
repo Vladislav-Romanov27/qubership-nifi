@@ -74,8 +74,9 @@ edits a file, the hook runs codespell, editorconfig-checker, checkstyle, markdow
 textlint on it and returns any findings to the agent. It uses the same linter
 configuration, exclusions, and missing-linter handling as the `/lint` prompt.
 
-The hook command is anchored to `${CLAUDE_PROJECT_DIR}`, so it keeps working after the
-agent changes into a subdirectory. Declare the package with `targets: [claude]`:
+APM anchors the installed hook command to `${CLAUDE_PROJECT_DIR}`, so it keeps working after
+the agent changes into a subdirectory. The package needs APM 0.35.0 or later. Declare it with
+`targets: [claude]`:
 
 ```yaml
 dependencies:
@@ -86,17 +87,18 @@ dependencies:
       targets: [claude]
 ```
 
-Without `targets:`, APM also deploys the hook to Codex and Cursor, where its command fails
-because neither sets `CLAUDE_PROJECT_DIR`.
+Without `targets:`, the package takes the project's `targets`. When those include both
+`claude` and `cursor`, `apm install` fails with
+`Cursor native hooks overlap Claude import and may run twice`.
 
 See the [linter hook documentation](qubership-nifi-lint-hook-claude/.apm/hooks/README.md) for
 tool prerequisites, configuration lookup, and a manual dry-run example.
 
 ### `qubership-nifi-lint-hook`
 
-Provides the same `PostToolUse` linter hook for Codex and Cursor. Its command is relative
-to the working directory, because neither harness sets `CLAUDE_PROJECT_DIR`. Declare the
-package with `targets: [codex, cursor]`:
+Provides the same `PostToolUse` linter hook for Codex and Cursor. It is a separate package
+because APM refuses to deploy one hook to both Claude Code and Cursor. The package needs APM
+0.35.0 or later. Declare it with `targets: [codex, cursor]`:
 
 ```yaml
 dependencies:
@@ -107,12 +109,14 @@ dependencies:
       targets: [codex, cursor]
 ```
 
-Without `targets:`, APM also deploys the hook to Claude Code, which then lints each file
-twice.
+Without `targets:`, the package takes the project's `targets`. When those include both
+`claude` and `cursor`, `apm install` fails with the same overlap error.
 
 The package carries its own copy of the hook script, identical to the one in
 `qubership-nifi-lint-hook-claude`. Its prerequisites are the same; see the
-[linter hook documentation](qubership-nifi-lint-hook-claude/.apm/hooks/README.md).
+[linter hook documentation](qubership-nifi-lint-hook-claude/.apm/hooks/README.md). That page
+also describes the one-time cleanup that local `path:` declarations need when upgrading from
+an APM version older than 0.35.0.
 
 ### `nifi-development-kit`
 
@@ -182,3 +186,32 @@ variable, NiFi component, or tool/child module is added, removed, or changed.
 See the
 [`update-project-documentation` skill](qubership-nifi-docs-maintenance/.apm/skills/update-project-documentation/SKILL.md)
 for the full workflow.
+
+### `qubership-nifi-troubleshooting`
+
+Provides the `nifi-troubleshooting` skill: diagnoses a qubership-nifi instance on an
+Apache NiFi 1.x or 2.x image that fails to start, restarts, hangs, never becomes ready,
+or degrades at runtime. The agent works from the pod log, a stack trace, bulletins, or a
+described symptom.
+
+The skill matches the evidence against a catalog of problems, most of them reproduced on
+qubership-nifi:
+
+- Startup failures: invalid JVM arguments, a changed or missing sensitive key, an
+  unreachable Consul, a corrupted `flow.json.gz`, and keystore or truststore errors.
+- Repository problems: a content archive that cannot be cleaned or is cleaned too slowly,
+  and a full content, FlowFile, or provenance repository.
+
+The keystore and truststore errors and the full content repository are not reproduced yet;
+their signatures come from the start scripts and the troubleshooting guide.
+
+The answer quotes the evidence, names the cause, and gives the fix as Consul properties or
+environment variables. Where the evidence is not enough, the agent asks for specific items,
+such as the previous container's log, the exit code, or a thread dump.
+
+A paired instructions file triggers the skill when the user asks why a qubership-nifi
+instance fails or pastes NiFi log output.
+
+See the
+[`nifi-troubleshooting` skill](qubership-nifi-troubleshooting/.apm/skills/nifi-troubleshooting/SKILL.md)
+for the signature table and the reference files.

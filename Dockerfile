@@ -15,10 +15,7 @@
 ARG NIFI_VERSION='2.10.0'
 ARG NIFI_VERSION_SHA256='sha256:362d7a7caa27f246f2fd8797f906cb216ae71546e15abee5c6b579187c42e28e'
 
-ARG BASE_IMAGE_VERSION='25-alpine-2.5.0'
-ARG BASE_IMAGE_VERSION_SHA256='sha256:dde157e5a55583c4b7bb71582b92118dae95ad33a3a0171b9b03db3df580b5c5'
-
-FROM ghcr.io/netcracker/qubership-java-base:$BASE_IMAGE_VERSION@$BASE_IMAGE_VERSION_SHA256 AS base
+FROM ghcr.io/netcracker/qubership-java-base:25-alpine-2.6.1@sha256:975814ab8cc45184da7efe36b0595c95b2c70866bde7a8d66b0c5ab7293e1779 AS base
 LABEL org.opencontainers.image.authors="qubership.org"
 
 USER root
@@ -67,6 +64,9 @@ COPY --chown=10001:0 qubership-bundle/qubership-nifi-processors-nar/target/migra
     qubership-nifi-lookup-services/qubership-nifi-lookup-service-nar/target/qubership-nifi-lookup-service-nar-*.nar \
     qubership-nifi-flow-analysis-rules/qubership-nifi-flow-analysis-rules-nar/target/qubership-nifi-flow-analysis-rules-nar-*.nar \
     qubership-nifi-db-bundle/qubership-nifi-db-processors-nar/target/qubership-nifi-db-processors-nar-*.nar \
+    qubership-nifi-http-bundle/qubership-nifi-http-router-api-nar/target/qubership-nifi-http-router-api-nar-*.nar \
+    qubership-nifi-http-bundle/qubership-nifi-http-router-nar/target/qubership-nifi-http-router-nar-*.nar \
+    qubership-nifi-http-bundle/qubership-nifi-http-router-processors-nar/target/qubership-nifi-http-router-processors-nar-*.nar \
     $NIFI_HOME/lib/
 
 RUN mkdir -p $NIFI_HOME/persistent_data \
