@@ -35,6 +35,7 @@ import java.util.concurrent.TimeUnit;
 @SpringBootTest(classes = {PropertiesManager.class,
         ConsulConfiguration.class, ConsulPropertiesProvider.class})
 @ImportAutoConfiguration(classes = {RefreshAutoConfiguration.class, ConsulConfigAutoConfiguration.class})
+@Tag("DockerBased")
 class PropertiesManagerTest {
 
     private static final String CONSUL_IMAGE = "hashicorp/consul:1.20";
