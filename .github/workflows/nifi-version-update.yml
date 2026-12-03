@@ -1,3 +1,29 @@
+# Upgrades Apache NiFi to a newer version with nifi-upgrade-skill and opens a pull request with the changes. The
+# known-issues job then comments on the pull request with the Jira issues that can affect the upgrade.
+#
+# Secrets:
+# - OPENAI_API_KEY, a repository secret: the OpenAI API key that opencode uses in the update and known-issues jobs.
+#   When the secret is missing or empty, opencode fails.
+# - GITHUB_TOKEN, which GitHub Actions provides: reads GitHub Packages for the Maven build, opens the pull request,
+#   and comments on it. To open the pull request, the repository needs "Allow GitHub Actions to create and approve
+#   pull requests" in Settings > Actions > General.
+# Jira is searched without credentials.
+#
+# Starting a run:
+# - The schedule starts the workflow every Saturday. It picks the newest version that is old enough: 7 days for a
+#   patch version, 14 days for a minor version.
+# - "Run workflow" on the Actions tab starts it by hand. The nifi-version input names the version, and the minimum
+#   age does not apply to it; when the input is empty, the run picks the version as the schedule does.
+#
+# Repeated runs:
+# - The pull request of a version comes from the branch feat/upgrade-nifi-to-<version>. When that branch exists, a
+#   scheduled run skips the version and a manual run fails. To upgrade to the same version again, close the pull
+#   request, delete the branch, and start the workflow by hand.
+# - A re-run keeps the event of the run, so re-running all jobs of a scheduled run skips a version whose branch
+#   already exists.
+# - "Re-run failed jobs" repeats a failed pull-request or known-issues job with the artifacts of the update job.
+#   Those artifacts are kept for 1 day; after that, start the workflow again.
+# - Runs never overlap: a new run waits for the running one, and a newer waiting run cancels an older waiting one.
 name: Apache NiFi Version Update
 run-name: "Apache NiFi version update. On ${{ github.event_name }}"
 on:
@@ -225,12 +251,11 @@ jobs:
           PATCH_DIR: ${{ runner.temp }}/nifi-upgrade
         run: bash .github/workflows/sh/nifi-upgrade-apply-patch.sh
 
-      # token, author, and committer keep the defaults of the action:
-      # - token is GITHUB_TOKEN. Events from it start no workflow runs on their own, so the CI workflows of the
-      #   pull request wait for a maintainer to approve them in the pull request before they run.
-      # - author is the user who triggered the workflow run, github.actor; for a scheduled run, that is the user
-      #   who last changed the schedule.
-      # - committer is the GitHub Actions bot, github-actions[bot].
+      # token keeps the default of the action, GITHUB_TOKEN. Events from it start no workflow runs on their own, so
+      # the CI workflows of the pull request wait for a maintainer to approve them in the pull request before they run.
+      # sign-commits makes GitHub sign the commit as github-actions[bot]. With signing, the action ignores author and
+      # committer, so the bot is the author even where they are not set. They name the bot all the same, so that the
+      # inputs say what the commit shows.
       - name: Create pull request
         id: create
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
@@ -243,6 +268,9 @@ jobs:
           title: "feat: upgrade nifi to ${{ env.NIFI_VERSION }}"
           body-path: ${{ runner.temp }}/nifi-upgrade/pr-body.md
           draft: ${{ steps.prepare.outputs.draft }}
+          author: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+          committer: "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+          sign-commits: true
 
   # The issue text from Jira is untrusted, so the agent here has no tools, and its result only goes to a comment on
   # the pull request and to an artifact. Of the run steps, only the last one gets the token that can write the comment.
