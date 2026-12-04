@@ -42,7 +42,7 @@ classify() {
     # With a title, opencode does not send the issues to a model in one more request to name the session.
     (cd "$work_dir/empty" \
         && OPENCODE_CONFIG="$ROOT_DIR/.github/opencode-known-issues.json" \
-            timeout -k 30s 10m opencode run --agent nifi-known-issues --model "$model" --variant medium \
+            timeout -k 30s 10m opencode run --agent nifi-known-issues --variant medium \
                 --title "NiFi known issues" --format json "$message" \
                 <"$work_dir/input.json") >"$work_dir/events.json" || status=$?
     # timeout exits with 124 when opencode stops on TERM, and with 137 when it needs KILL 30 seconds later.
