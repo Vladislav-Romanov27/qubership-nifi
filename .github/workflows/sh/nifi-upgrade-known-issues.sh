@@ -36,7 +36,6 @@ classify() {
     if [ -n "$problems" ]; then
         message+=$'\n\n'"Problems with your previous answer:"$'\n'"$problems"$'\n'
     fi
-    model=$(jq -r '.model' "$ROOT_DIR/.github/opencode.json" | tr -d '\r') || return 1
     jq -c '{current, target, keywords, duplicates, issues}' "$ISSUES_FILE" >"$work_dir/input.json" || return 1
 
     # With a title, opencode does not send the issues to a model in one more request to name the session.
