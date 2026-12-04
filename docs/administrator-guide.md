@@ -142,6 +142,14 @@ To change NiFi properties:
 
 A detailed description of all supported NiFi properties is available in the Apache NiFi [System Administrator's Guide](https://nifi.apache.org/docs/nifi-docs/html/administration-guide.html).
 
+With Apache NiFi 2.12.0, you can set `nifi.flowfile.repository.checkpoint.max.journal.size` to a data size such as
+`100 MB` to trigger a FlowFile Repository checkpoint when the journal reaches that size. By default, the setting is
+blank and NiFi checkpoints on `nifi.flowfile.repository.checkpoint.interval` alone.
+
+The internal `nifi.security.property.encryption.provider.implementation` setting selects the provider for encrypting
+sensitive properties. The bundled configuration uses
+`org.apache.nifi.security.encryption.password.PasswordBasedPropertyEncryptionProvider`.
+
 ## NiFi configuration restore
 
 qubership-nifi supports automated configuration restore from archived versions.
@@ -225,6 +233,11 @@ The update skips these pools, which need Database Driver Location(s) set by hand
   [Oracle driver location update script](../dev/update-scripts-ojdbc-location/README.md) before the import.
 
 ## Cluster Configuration
+
+With Apache NiFi 2.12.0, TLS-enabled clusters require DNS hostnames for `nifi.cluster.node.address` and
+`nifi.cluster.load.balance.host`. Set `NIFI_CLUSTER_ADDRESS` to override the node's fully qualified hostname. Set
+`NIFI_CLUSTER_LOAD_BALANCE_HOST` only if the load-balancing hostname differs from the node address. The hostnames must
+match the node's TLS certificate.
 
 Apache NiFi provides two options for starting a cluster:
 

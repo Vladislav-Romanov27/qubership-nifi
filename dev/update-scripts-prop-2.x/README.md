@@ -3,7 +3,7 @@
 ## Scripts overview
 
 The script `analyzeAndUpdateNiFiExports.sh` upgrades controller services and reporting tasks exports
-done from older NiFi versions to be compatible with NiFi 2.5.0/2.6.0/2.7.2.
+from older NiFi versions for target versions from NiFi 2.5.0 through 2.12.0.
 The script automatically checks version in target NiFi instance, as well as version in export
 and determines, what changes must be applied to export to make it compatible.
 
@@ -29,9 +29,12 @@ The table below describes environment variables used in script
 
 ## Mapping configuration
 
-Script is supplied with mapping configurations for 2.5.0, 2.6.0 and 2.7.2 versions.
+The script includes `upgradeConfig` mappings for 2.5.0, 2.6.0, 2.7.2, 2.10.0, and 2.12.0.
 Each configuration file stores the mapping between old and new property names for NiFi components.
 In case of property removal, value must be set to `null`.
+
+For `AvroSchemaRegistry` exports with `Validate Field Names` set to `false`, set `Validation Strategy` to
+`NONE` in NiFi 2.12.0. The script removes the old property, and NiFi otherwise defaults to `VALIDATE`.
 
 ```json
 {
