@@ -32,7 +32,7 @@ SIGNATURE_FILE="${SIGNATURE_FILE:-upgrade-temp-data/agent-signature.md}"
 # Runs the agent on all the issues and saves its answer as the classification. $1 lists the problems with the
 # previous answer, and is empty for the first run.
 classify() {
-    local problems="$1" message="Classify the issues in the JSON object below." model work_dir="$WORK_DIR" status=0
+    local problems="$1" message="Classify the issues in the JSON object below." work_dir="$WORK_DIR" status=0
     if [ -n "$problems" ]; then
         message+=$'\n\n'"Problems with your previous answer:"$'\n'"$problems"$'\n'
     fi
