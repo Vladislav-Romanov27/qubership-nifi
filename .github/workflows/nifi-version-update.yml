@@ -34,7 +34,7 @@ on:
         required: false
         type: string
   schedule:
-    - cron: "0 22 * * 6" # every Saturday at 22:00 UTC
+    - cron: "0 4 * * 6" # every Saturday at 04:00 UTC
 
 permissions: {}
 
@@ -100,7 +100,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          key: ${{ runner.os }}-maven-build-${{ hashFiles('**/pom.xml') }}
           restore-keys: |
             ${{ runner.os }}-maven-
 
@@ -120,7 +120,7 @@ jobs:
           set -euo pipefail
           OPENCODE_DIR="$RUNNER_TOOL_CACHE/opencode"
           mkdir -p "$OPENCODE_DIR"
-          cp .github/opencode-npm/package.json .github/opencode-npm/package-lock.json "$OPENCODE_DIR/"
+          cp .github/opencode/package.json .github/opencode/package-lock.json "$OPENCODE_DIR/"
           npm ci --prefix "$OPENCODE_DIR" --no-audit --no-fund
           sudo ln -sf "$OPENCODE_DIR/node_modules/.bin/opencode" /usr/local/bin/opencode
 
@@ -148,6 +148,7 @@ jobs:
         run: bash .github/workflows/sh/nifi-upgrade-check-isolation.sh
 
       - name: Run nifi-upgrade-skill
+        id: run-agent
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -157,7 +158,7 @@ jobs:
       # The agent changed only its own copy of the repository, because the setup step closed the runner home to other
       # users, so the scripts in the workspace are still those of the commit of this run.
       - name: Copy the changes of the agent back
-        if: ${{ always() }}
+        if: ${{ always() && steps.run-agent.outputs.processes-stopped == 'true' }}
         run: bash .github/workflows/sh/nifi-upgrade-copy-back.sh
 
       # Runs before any upload, and even when the agent fails, so that neither secret leaves the job in an
@@ -165,7 +166,7 @@ jobs:
       # commit of this run.
       - name: Check that the changes do not contain OPENAI_API_KEY or GITHUB_TOKEN
         id: secret-check
-        if: ${{ always() }}
+        if: ${{ always() && steps.run-agent.outputs.processes-stopped == 'true' }}
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -305,7 +306,7 @@ jobs:
           set -euo pipefail
           CURRENT=$(sed -n "s/.*NIFI_VERSION='\([0-9.]*\)'.*/\1/p" ./Dockerfile | head -1)
           bash .claude/skills/nifi-known-issues-skill/scripts/searchJiraIssues.sh "$CURRENT" "$NIFI_VERSION"
-          TOTAL=$(jq '.total' "upgrade-temp-data/known-issues/jira-issues-$NIFI_VERSION.json")
+          TOTAL=$(jq '.issues | length' "upgrade-temp-data/known-issues/jira-issues-$NIFI_VERSION.json")
           echo "total=$TOTAL" >> "$GITHUB_OUTPUT"
 
       # npm ci installs the exact versions and checksums of package-lock.json.
@@ -315,7 +316,7 @@ jobs:
           set -euo pipefail
           OPENCODE_DIR="$RUNNER_TOOL_CACHE/opencode"
           mkdir -p "$OPENCODE_DIR"
-          cp .github/opencode-npm/package.json .github/opencode-npm/package-lock.json "$OPENCODE_DIR/"
+          cp .github/opencode/package.json .github/opencode/package-lock.json "$OPENCODE_DIR/"
           npm ci --prefix "$OPENCODE_DIR" --no-audit --no-fund
           sudo ln -sf "$OPENCODE_DIR/node_modules/.bin/opencode" /usr/local/bin/opencode
 
