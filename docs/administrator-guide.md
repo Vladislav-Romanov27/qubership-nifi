@@ -142,6 +142,12 @@ To change NiFi properties:
 
 A detailed description of all supported NiFi properties is available in the Apache NiFi [System Administrator's Guide](https://nifi.apache.org/docs/nifi-docs/html/administration-guide.html).
 
+- `nifi.flowfile.repository.checkpoint.max.journal.size` sets the journal size that triggers a FlowFile repository
+  checkpoint, for example `100 MB`. Leave it blank (the default) to checkpoint on the configured interval alone.
+- `nifi.security.property.encryption.provider.implementation` selects the NiFi property encryption provider.
+  The internal template sets `org.apache.nifi.security.encryption.password.PasswordBasedPropertyEncryptionProvider`
+  for password-based encryption.
+
 ## NiFi configuration restore
 
 qubership-nifi supports automated configuration restore from archived versions.
@@ -233,6 +239,11 @@ Apache NiFi provides two options for starting a cluster:
 
 The ZooKeeper option has been supported since version 1.x and remains the default cluster configuration.
 The Kubernetes option was introduced in Apache NiFi 2.0.
+
+Starting in Apache NiFi 2.12.0, TLS endpoint identification requires DNS hostnames for the cluster node and load-balancing
+addresses. Use names that resolve from peer nodes and match the DNS names in the node's certificate. `NIFI_CLUSTER_ADDRESS`
+sets `nifi.cluster.node.address` and defaults to the output of `hostname -f`. `NIFI_CLUSTER_LOAD_BALANCE_HOST` sets
+`nifi.cluster.load.balance.host`; if it is unset, NiFi uses the cluster node address.
 
 ### ZooKeeper-based Cluster Configuration
 
