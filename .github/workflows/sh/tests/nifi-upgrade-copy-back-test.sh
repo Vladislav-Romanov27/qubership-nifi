@@ -73,14 +73,29 @@ test_the_git_directory_of_the_workspace_is_kept() {
     assert_eq "[core]" "$(cat workspace/.git/config)" "workspace .git/config"
 }
 
-test_a_symlink_fails_and_nothing_is_copied() {
+test_a_symlink_is_logged_and_skipped() {
     setup_copies
     ln -s /etc/passwd agent-home/repo/docs/passwd
     run_copy_back
-    assert_eq 1 "$STATUS" "exit status, output: $OUTPUT"
-    assert_contains "$OUTPUT" "::error::The agent's working copy contains symbolic links. Copying was aborted." "output"
-    assert_not_contains "$OUTPUT" "passwd" "output"
-    assert_eq "one" "$(cat workspace/docs/changed.txt)" "changed file"
+    assert_eq 0 "$STATUS" "exit status, output: $OUTPUT"
+    assert_contains "$OUTPUT" "agent-home/repo/docs/passwd" "output"
+    assert_eq "two" "$(cat workspace/docs/changed.txt)" "changed file"
+    assert_file_missing workspace/docs/passwd
+}
+
+test_a_secret_in_a_symlink_path_is_not_logged() {
+    local token=sample-token encoded path
+    setup_copies
+    encoded=$(printf '%s' "$token" | od -An -v -tx1 | tr -d ' \n')
+    for path in "$token" "$encoded"; do
+        ln -s /etc/passwd "agent-home/repo/docs/$path"
+    done
+    GITHUB_TOKEN="$token" run_copy_back
+    assert_eq 0 "$STATUS" "exit status, output: $OUTPUT"
+    assert_contains "$OUTPUT" "Their paths did not pass the secret check." "output"
+    assert_not_contains "$OUTPUT" "$token" "output"
+    assert_not_contains "$OUTPUT" "$encoded" "output"
+    assert_eq "two" "$(cat workspace/docs/changed.txt)" "changed file"
 }
 
 test_a_symlink_inside_git_is_allowed() {
