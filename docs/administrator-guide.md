@@ -71,6 +71,12 @@ The table below describes environment variables supported by qubership-nifi.
 | NIFI_ARCHIVE_CONF_MAX_LIST                           | N                                  | 50                           | Maximum number of archived NiFi configuration versions to display in logs during startup. Does not affect the number of versions retained. Setting this to a higher value may impact startup time.                                                                                                                                                                                                                                                                                |
 | OJDBC_DRIVER_LOCATION                                | N                                  | See description              | Comma-separated list of the Oracle JDBC driver files bundled with the image, `/opt/nifi/nifi-current/ojdbc-lib/ojdbc8.jar,/opt/nifi/nifi-current/ojdbc-lib/orai18n.jar` by default. Use it in the Database Driver Location(s) property of a DBCPConnectionPool or HikariCPConnectionPool with an Oracle driver. At startup, qubership-nifi sets this property on such pools where it is empty, see [Oracle JDBC driver location](#oracle-jdbc-driver-location).                   |
 
+## TLS cluster hostnames
+
+Apache NiFi 2.12.0 requires DNS hostnames for `nifi.cluster.node.address` and `nifi.cluster.load.balance.host`
+when TLS is enabled. Set `NIFI_CLUSTER_ADDRESS` and `NIFI_CLUSTER_LOAD_BALANCE_HOST` to DNS hostnames that match
+the node certificates for TLS endpoint identification.
+
 ## Extension points
 
 The qubership-nifi Docker image provides several predefined extension points that can be used to customize its behavior
