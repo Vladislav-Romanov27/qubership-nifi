@@ -62,7 +62,7 @@ classify() {
     fi
 
     (cd "$work_dir/empty" \
-        && OPENCODE_CONFIG="$config" timeout -k 5s 30s opencode models openai) </dev/null 2>&1 \
+        && OPENCODE_CONFIG="$config" timeout -k 5s 30s opencode models openai --refresh) </dev/null 2>&1 \
         || printf 'OpenCode model listing failed with exit status %s.\n' "$?"
 
     # An explicit title avoids a model request to name the session. The temporary directory makes it unique.
