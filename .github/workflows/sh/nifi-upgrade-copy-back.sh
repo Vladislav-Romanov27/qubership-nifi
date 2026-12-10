@@ -24,6 +24,7 @@ main() {
     local source="$AGENT_HOME/repo" source_pattern links path
 
     # find treats -path as a glob, so escape metacharacters in the literal source path.
+    # shellcheck disable=SC2001 # Bash needs version 5.2 to reuse the matched character with &.
     source_pattern=$(sed 's/[][\\*?]/\\&/g' <<<"$source")
     if ! links=$(sudo find "$source" \( -path '*/.git' -o -path "$source_pattern/.opencode" \) -prune \
         -o -type l -print 2>/dev/null); then

@@ -33,15 +33,15 @@ print_opencode_diagnostics() {
     jq -Rn '
         last(inputs | fromjson? | objects | select(.type == "error") | .error | objects) // null
         | if . == null then "OpenCode emitted no structured error event."
-          else
+        else
             (.data | objects // {}) as $data
             | (.name | strings | select(test("\\A(Error|[A-Za-z][A-Za-z0-9]{0,62}Error)\\z"))
-                  | "OpenCode error type: \(.)"),
-              ($data.statusCode | numbers | select(. >= 400 and . <= 599 and . == floor)
-                  | "OpenCode reported HTTP status \(.)."),
-              ($data.ref | strings | select(test("\\Aerr_[a-fA-F0-9]{8}\\z"))
-                  | "OpenCode error reference: \(.)")
-          end
+                | "OpenCode error type: \(.)"),
+            ($data.statusCode | numbers | select(. >= 400 and . <= 599 and . == floor)
+                | "OpenCode reported HTTP status \(.)."),
+            ($data.ref | strings | select(test("\\Aerr_[a-fA-F0-9]{8}\\z"))
+                | "OpenCode error reference: \(.)")
+        end
     ' "$1" 2>/dev/null
 }
 
