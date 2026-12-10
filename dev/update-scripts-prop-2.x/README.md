@@ -29,8 +29,8 @@ The table below describes environment variables used in script
 
 ## Mapping configuration
 
-Script is supplied with mapping configurations for NiFi 2.5, 2.6, 2.7, 2.10, and 2.11, one file per version:
-`upgradeConfig_2_5.json` through `upgradeConfig_2_11.json`.
+Script is supplied with mapping configurations for NiFi 2.5, 2.6, 2.7, 2.10, 2.11, and 2.12, one file per version:
+`upgradeConfig_2_5.json` through `upgradeConfig_2_12.json`.
 A version has no file when it did not rename or remove any controller service property.
 The script applies every file whose version is later than the version in the export and not later than the target NiFi.
 Each configuration file stores the mapping between old and new property names for NiFi components.
