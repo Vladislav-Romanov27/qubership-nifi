@@ -28,37 +28,68 @@ SIGNATURE_FILE="${SIGNATURE_FILE:-upgrade-temp-data/agent-signature.md}"
 # shellcheck source=nifi-upgrade-signature.sh
 . "$(dirname "${BASH_SOURCE[0]}")/nifi-upgrade-signature.sh"
 
+# Print diagnostic fields from the latest JSON error event on stdout.
+print_opencode_diagnostics() {
+    jq -Rn '
+        last(inputs | fromjson? | objects | select(.type == "error") | .error | objects) // null
+        | if . == null then "OpenCode emitted no structured error event."
+          else
+            (.data | objects // {}) as $data
+            | (.name | strings | select(test("\\A(Error|[A-Za-z][A-Za-z0-9]{0,62}Error)\\z"))
+                  | "OpenCode error type: \(.)"),
+              ($data.statusCode | numbers | select(. >= 400 and . <= 599 and . == floor)
+                  | "OpenCode reported HTTP status \(.)."),
+              ($data.ref | strings | select(test("\\Aerr_[a-fA-F0-9]{8}\\z"))
+                  | "OpenCode error reference: \(.)")
+          end
+    ' "$1" 2>/dev/null
+}
+
+print_opencode_log() {
+    local token status=0
+    [ -s "$1" ] || return 0
+
+    if [ "${GITHUB_ACTIONS:-}" = true ]; then
+        # The log can contain text from Jira that looks like a workflow command.
+        token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n') || return 1
+        printf '::group::OpenCode debug log\n::stop-commands::%s\n' "$token"
+        cat -- "$1" || status=$?
+        printf '\n::%s::\n::endgroup::\n' "$token"
+        return "$status"
+    fi
+
+    printf 'OpenCode debug log\n'
+    cat -- "$1"
+}
+
 # Runs the agent on all the issues and saves its answer as the classification.
 classify() {
     local work_dir="$WORK_DIR" status=0 session_id title="NiFi known issues (${WORK_DIR##*/})"
-    local config="$ROOT_DIR/.github/opencode/opencode-known-issues.json" log_token="" started
+    local config="$ROOT_DIR/.github/opencode/opencode-known-issues.json"
+    local log_file="$HOME/.local/share/opencode/log/opencode.log"
 
-    printf 'Starting OpenCode classification of %s Jira issues for NiFi %s.\n' "$1" "$NIFI_VERSION"
+    printf 'Classifying %s Jira issues for Apache NiFi %s.\n' "$1" "$NIFI_VERSION"
 
-    # Jira-derived output can contain GitHub Actions workflow commands.
-    if [ "${GITHUB_ACTIONS:-}" = true ]; then
-        log_token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n') || return 1
-        printf '::stop-commands::%s\n' "$log_token"
-    fi
     # An explicit title avoids a model request to name the session. The temporary directory makes it unique.
-    started=$SECONDS
     (cd "$work_dir/empty" \
-        && OPENCODE_CONFIG="$config" timeout -k 30s 10m opencode run --agent nifi-known-issues --variant medium \
-            --title "$title" "Classify the issues in the JSON object below.") <"$ISSUES_FILE" || status=$?
-    if [ -n "$log_token" ]; then
-        printf '\n::%s::\n' "$log_token"
+        && OPENCODE_CONFIG="$config" timeout -k 30s 10m opencode run --agent nifi-known-issues \
+            --format json --log-level DEBUG --title "$title" "Classify the issues in the JSON object below.") \
+        <"$ISSUES_FILE" >"$work_dir/opencode-events.jsonl" 2>/dev/null || status=$?
+    if [ "$status" -ne 0 ]; then
+        print_opencode_diagnostics "$work_dir/opencode-events.jsonl" \
+            || echo "::warning::Cannot read OpenCode diagnostics."
+        print_opencode_log "$log_file" || echo "::warning::Cannot print opencode.log."
     fi
-    printf 'OpenCode run ended after %s seconds with exit status %s.\n' "$((SECONDS - started))" "$status"
     # timeout exits with 124 when opencode stops on TERM, and with 137 when it needs KILL 30 seconds later.
     if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
         echo "::error::opencode did not finish in 10 minutes."
         return 1
     fi
     if [ "$status" -ne 0 ]; then
-        echo "::error::opencode exited with status $status."
+        echo "::error::OpenCode run failed with exit status $status."
         return 1
     fi
-    echo "Looking up the OpenCode session ID."
+    echo "OpenCode finished. Looking up the classification session."
     if ! session_id=$(
         cd "$work_dir/empty" &&
         OPENCODE_CONFIG="$config" opencode session list --format json |
@@ -75,7 +106,6 @@ classify() {
         echo "::error::Cannot export OpenCode session $session_id."
         return 1
     fi
-    printf 'Exported OpenCode session %s.\n' "$session_id"
     if ! jq -e --arg id "$session_id" '.info.id == $id and (.messages | type == "array")
         and all(.messages[]; (.info.role | type == "string") and (.parts | type == "array"))' \
         "$work_dir/session.json" >/dev/null; then
@@ -112,12 +142,17 @@ main() {
     if classify "$total"; then
         echo "Validating the classification and building the known issues report."
         bash "$BUILD_SCRIPT" "$NIFI_VERSION" || status=$?
-        printf 'Validation and report generation ended with exit status %s.\n' "$status"
+        if [ "$status" -eq 0 ]; then
+            printf 'Report ready for %s classified Jira issues in %s.\n' "$total" "$DATA_DIR"
+        fi
     else
         status=$?
     fi
-    # The signature is written even when the analysis fails, so that the cost of every run is known.
-    save_signature "$SIGNATURE_FILE" "$start_ms"
+    if [ "$status" -eq 0 ]; then
+        save_signature "$SIGNATURE_FILE" "$start_ms"
+    else
+        save_signature "$SIGNATURE_FILE" "$start_ms" >/dev/null
+    fi
     return "$status"
 }
 

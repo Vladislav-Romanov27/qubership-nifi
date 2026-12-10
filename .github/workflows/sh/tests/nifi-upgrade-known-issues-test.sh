@@ -24,7 +24,7 @@ case "\$1" in
         echo "\$cd_dir" >"pwd-\$n"
         ls -A "\$cd_dir" >"files-\$n"
         echo "\$OPENCODE_CONFIG" >config-path
-        echo "OpenCode agent output"
+        if [ -f run-stdout ]; then cat run-stdout; fi
         if [ -f run-stderr ]; then cat run-stderr >&2; fi
         exit "\$(cat run-status 2>/dev/null || echo 0)"
         ;;
@@ -86,7 +86,13 @@ code_block() {
 
 run_analysis() {
     stub_opencode
-    run env NIFI_VERSION=2.13.0 bash "$SH_DIR/nifi-upgrade-known-issues.sh"
+    run env NIFI_VERSION=2.13.0 HOME="$TEST_DIR/home" bash "$SH_DIR/nifi-upgrade-known-issues.sh"
+}
+
+write_opencode_log() {
+    local log_dir="$TEST_DIR/home/.local/share/opencode/log"
+    mkdir -p "$log_dir"
+    cat >"$log_dir/opencode.log"
 }
 
 run_count() {
@@ -129,8 +135,6 @@ test_all_issues_go_to_the_agent_in_one_request_on_stdin() {
     assert_not_contains "$(cat args-1)" "Text of" "opencode arguments"
     # Without a title, opencode sends the issues to a model once more to name the session.
     assert_contains "$(cat args-1)" $'\n--title\nNiFi known issues (' "opencode arguments"
-    assert_not_contains "$(cat args-1)" "--format" "opencode arguments"
-    assert_contains "$OUTPUT" "OpenCode agent output" "output"
 }
 
 test_the_agent_runs_in_an_empty_directory_without_auto_approval() {
@@ -174,12 +178,17 @@ test_the_agent_uses_its_own_model_configuration() {
     assert_not_contains "$(cat args-1)" "--model" "opencode arguments"
 }
 
-test_the_agent_uses_medium_reasoning_effort() {
+test_a_successful_run_keeps_classification_events_and_debug_logs_out_of_the_step_output() {
     search_result NIFI-1
     answer "$(code_block "$(entry NIFI-1 workaround '[]')")"
+    echo '{"type":"text","part":{"text":"private classification text"}}' >run-stdout
+    write_opencode_log <<<"debug line from a successful OpenCode run"
     run_analysis
     assert_eq 0 "$STATUS" "exit status, output: $OUTPUT"
-    assert_eq medium "$(grep -A 1 -x -e --variant args-1 | tail -n 1)" "reasoning effort"
+    assert_eq json "$(sed -n '/^--format$/{n;p;}' args-1)" "OpenCode event format"
+    assert_eq DEBUG "$(sed -n '/^--log-level$/{n;p;}' args-1)" "OpenCode log level"
+    assert_not_contains "$OUTPUT" "private classification text" "output"
+    assert_not_contains "$OUTPUT" "debug line from a successful OpenCode run" "output"
 }
 
 test_the_summary_counts_the_verdicts_and_lists_the_issues_without_model_or_issue_text() {
@@ -318,14 +327,88 @@ test_a_failed_session_export_fails_the_analysis() {
 
 test_a_failed_agent_run_is_not_repeated_and_still_writes_the_signature() {
     search_result NIFI-1
-    echo "APIError: Request too large" >run-stderr
+    cat >run-stdout <<'EOF'
+{"type":"error","error":{"name":"APIError","data":{"statusCode":503}}}
+{"type":"error","error":{"name":"APIError","data":{"statusCode":429,"responseBody":"private provider body"}}}
+{"type":"text","part":{"text":"private classification text"},"error":{"name":"UnknownError","data":{"statusCode":500}}}
+EOF
     echo 1 >run-status
     run_analysis
     assert_eq 1 "$STATUS" "exit status, output: $OUTPUT"
     assert_eq 1 "$(run_count)" "number of agent runs"
-    assert_contains "$OUTPUT" "APIError: Request too large" "output"
-    assert_contains "$OUTPUT" "::error::opencode exited with status 1." "output"
+    assert_contains "$OUTPUT" "OpenCode reported HTTP status 429." "output"
+    assert_contains "$OUTPUT" "OpenCode error type: APIError" "output"
+    assert_contains "$OUTPUT" "::error::OpenCode run failed with exit status 1." "output"
+    assert_not_contains "$OUTPUT" "HTTP status 503" "output after a later error event"
+    assert_not_contains "$OUTPUT" "HTTP status 500" "output"
+    assert_not_contains "$OUTPUT" "private provider body" "output"
+    assert_not_contains "$OUTPUT" "private classification text" "output"
+    assert_not_contains "$OUTPUT" "OpenCode debug log" "output when opencode.log is missing"
+    assert_not_contains "$OUTPUT" "Validating the classification" "output"
     assert_contains "$(cat upgrade-temp-data/agent-signature.md)" "model-a in=2k" "signature"
+}
+
+test_an_error_event_omits_invalid_diagnostic_fields() {
+    search_result NIFI-1
+    cat >run-stdout <<'EOF'
+{"type":"error","error":{"name":"UnknownError\n","data":{"statusCode":700,"ref":"err_b6942b27\n"}}}
+EOF
+    echo 1 >run-status
+    run_analysis
+    assert_eq 1 "$STATUS" "exit status, output: $OUTPUT"
+    assert_contains "$OUTPUT" "::error::OpenCode run failed with exit status 1." "output"
+    assert_not_contains "$OUTPUT" "OpenCode emitted no structured error event." "output for a JSON error event"
+    assert_not_contains "$OUTPUT" "Cannot read OpenCode diagnostics." "output for a JSON error event"
+    assert_not_contains "$OUTPUT" "OpenCode error type:" "output for a name with a trailing newline"
+    assert_not_contains "$OUTPUT" "OpenCode reported HTTP status" "output for a status code outside the HTTP error range"
+    assert_not_contains "$OUTPUT" "OpenCode error reference:" "output for a reference with a trailing newline"
+}
+
+test_an_internal_server_error_reports_its_event_reference_and_prints_opencode_log() {
+    search_result NIFI-1
+    cat >run-stdout <<'EOF'
+{"type":"error","error":{"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details.","ref":"err_b6942b27"}}}
+EOF
+    write_opencode_log <<'EOF'
+timestamp=2026-10-25T01:00:02.000Z level=ERROR run=12345678 message=failed ref=err_b6942b27 cause="TypeError: sample stack message\n    at handler"
+EOF
+    echo "separate CLI stderr" >run-stderr
+    echo 1 >run-status
+    run_analysis
+    assert_eq 1 "$STATUS" "exit status, output: $OUTPUT"
+    assert_contains "$OUTPUT" "OpenCode error type: UnknownError" "output"
+    assert_contains "$OUTPUT" "OpenCode error reference: err_b6942b27" "output"
+    assert_not_contains "$OUTPUT" "HTTP 500" "output when the event has no statusCode"
+    assert_contains "$OUTPUT" "$(cat "$TEST_DIR/home/.local/share/opencode/log/opencode.log")" "debug log"
+    assert_not_contains "$OUTPUT" "separate CLI stderr" "output when opencode.log exists"
+}
+
+test_a_startup_failure_without_opencode_log_reports_the_exit_status_without_stderr() {
+    search_result NIFI-1
+    echo "timeout: failed to run command 'opencode': No such file or directory" >run-stderr
+    echo 127 >run-status
+    GITHUB_ACTIONS=false run_analysis
+    assert_eq 1 "$STATUS" "analysis exit status, output: $OUTPUT"
+    assert_contains "$OUTPUT" "OpenCode emitted no structured error event." "output"
+    assert_contains "$OUTPUT" "::error::OpenCode run failed with exit status 127." "output"
+    assert_not_contains "$OUTPUT" "$(cat run-stderr)" "output when opencode.log is missing"
+    assert_not_contains "$OUTPUT" "OpenCode debug log" "output when opencode.log is missing"
+    assert_not_contains "$OUTPUT" "OpenCode error reference:" "summary without a JSON error event"
+}
+
+test_a_failed_run_prints_opencode_log_with_workflow_commands_disabled() {
+    local token expected
+    search_result NIFI-1
+    printf 'DEBUG OpenCode fixture\n::error::text from Jira' | write_opencode_log
+    echo 1 >run-status
+    GITHUB_ACTIONS=true run_analysis
+    assert_eq 1 "$STATUS" "exit status, output: $OUTPUT"
+    token=$(sed -n 's/^::stop-commands::\([[:xdigit:]]\{32\}\)$/\1/p' <<<"$OUTPUT")
+    assert_eq 32 "${#token}" "workflow command token length"
+    expected=$(printf '%s\n' '::group::OpenCode debug log' "::stop-commands::$token" \
+        "$(cat "$TEST_DIR/home/.local/share/opencode/log/opencode.log")" \
+        "::$token::" '::endgroup::' '::error::OpenCode run failed with exit status 1.')
+    assert_contains "$OUTPUT" "$expected" "output"
 }
 
 # opencode waits without an end when the provider reports that the free usage limit is reached.

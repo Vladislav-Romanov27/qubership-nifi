@@ -1,6 +1,7 @@
 #!/bin/bash
-# Copies the copy of the repository that the agent changed back to the workspace, without .git, and gives the files
-# to the runner user. Logs symbolic link paths outside .git after checking them for workflow secrets.
+# Copies the agent's changes back to the workspace and gives the files to the runner user.
+# Excludes .git and the root .opencode directory from the copy and the symlink check.
+# Logs the paths of other symlinks after checking them for workflow secrets.
 #
 # rsync skips symlinks, devices, and special files, such as FIFOs and sockets. The upgrade needs none of them, and
 # skipping symlinks also covers one that appears after the check. The options follow -a, which turns all three on.
@@ -20,9 +21,12 @@ AGENT_HOME="${AGENT_HOME:-/home/$AGENT_USER}"
 WORKSPACE="${GITHUB_WORKSPACE:-$PWD}"
 
 main() {
-    local links path
+    local source="$AGENT_HOME/repo" source_pattern links path
 
-    if ! links=$(sudo find "$AGENT_HOME/repo" -path '*/.git' -prune -o -type l -print 2>/dev/null); then
+    # find treats -path as a glob, so escape metacharacters in the literal source path.
+    source_pattern=$(sed 's/[][\\*?]/\\&/g' <<<"$source")
+    if ! links=$(sudo find "$source" \( -path '*/.git' -o -path "$source_pattern/.opencode" \) -prune \
+        -o -type l -print 2>/dev/null); then
         echo "::error::Cannot list symbolic links in the agent's working copy."
         return 1
     fi
@@ -37,7 +41,7 @@ main() {
     fi
     # rsync can print the paths it skips, so keep its output out of the log.
     local rsync_status=0
-    sudo rsync -a --no-links --no-specials --no-devices --delete --exclude=.git "$AGENT_HOME/repo/" "$WORKSPACE/" \
+    sudo rsync -a --no-links --no-specials --no-devices --delete --exclude=.git --exclude='/.opencode' "$source/" "$WORKSPACE/" \
         >/dev/null 2>&1 || rsync_status=$?
     if [ "$rsync_status" -ne 0 ]; then
         echo "::error::rsync failed with exit status $rsync_status."
