@@ -28,23 +28,6 @@ SIGNATURE_FILE="${SIGNATURE_FILE:-upgrade-temp-data/agent-signature.md}"
 # shellcheck source=nifi-upgrade-signature.sh
 . "$(dirname "${BASH_SOURCE[0]}")/nifi-upgrade-signature.sh"
 
-# Print diagnostic fields from the latest JSON error event on stdout.
-print_opencode_diagnostics() {
-    jq -Rn '
-        last(inputs | fromjson? | objects | select(.type == "error") | .error | objects) // null
-        | if . == null then "OpenCode emitted no structured error event."
-        else
-            (.data | objects // {}) as $data
-            | (.name | strings | select(test("\\A(Error|[A-Za-z][A-Za-z0-9]{0,62}Error)\\z"))
-                | "OpenCode error type: \(.)"),
-            ($data.statusCode | numbers | select(. >= 400 and . <= 599 and . == floor)
-                | "OpenCode reported HTTP status \(.)."),
-            ($data.ref | strings | select(test("\\Aerr_[a-fA-F0-9]{8}\\z"))
-                | "OpenCode error reference: \(.)")
-        end
-    ' "$1" 2>/dev/null
-}
-
 print_opencode_log() {
     local token status=0
     [ -s "$1" ] || return 0
@@ -66,18 +49,25 @@ print_opencode_log() {
 classify() {
     local work_dir="$WORK_DIR" status=0 session_id title="NiFi known issues (${WORK_DIR##*/})"
     local config="$ROOT_DIR/.github/opencode/opencode-known-issues.json"
-    local log_file="$HOME/.local/share/opencode/log/opencode.log"
+    local log_file="$HOME/.local/share/opencode/log/opencode.log" log_token=""
 
     printf 'Classifying %s Jira issues for Apache NiFi %s.\n' "$1" "$NIFI_VERSION"
+
+    # OpenCode output can contain Jira text that looks like a workflow command.
+    if [ "${GITHUB_ACTIONS:-}" = true ]; then
+        log_token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n') || return 1
+        printf '::stop-commands::%s\n' "$log_token"
+    fi
 
     # An explicit title avoids a model request to name the session. The temporary directory makes it unique.
     (cd "$work_dir/empty" \
         && OPENCODE_CONFIG="$config" timeout -k 30s 10m opencode run --agent nifi-known-issues \
-            --format json --log-level DEBUG --title "$title" "Classify the issues in the JSON object below.") \
-        <"$ISSUES_FILE" >"$work_dir/opencode-events.jsonl" 2>/dev/null || status=$?
+            --format json --print-logs --log-level DEBUG --title "$title" "Classify the issues in the JSON object below.") \
+        <"$ISSUES_FILE" 2>&1 || status=$?
+    if [ -n "$log_token" ]; then
+        printf '\n::%s::\n' "$log_token"
+    fi
     if [ "$status" -ne 0 ]; then
-        print_opencode_diagnostics "$work_dir/opencode-events.jsonl" \
-            || echo "::warning::Cannot read OpenCode diagnostics."
         print_opencode_log "$log_file" || echo "::warning::Cannot print opencode.log."
     fi
     # timeout exits with 124 when opencode stops on TERM, and with 137 when it needs KILL 30 seconds later.
