@@ -53,7 +53,7 @@ classify() {
 
     printf 'Classifying %s Jira issues for Apache NiFi %s.\n' "$1" "$NIFI_VERSION"
 
-    printf 'Listing OpenCode models for the OpenAI provider.\n'
+    printf 'Refreshing the OpenCode model catalog.\n'
 
     # OpenCode output can contain Jira text that looks like a workflow command.
     if [ "${GITHUB_ACTIONS:-}" = true ]; then
@@ -62,8 +62,8 @@ classify() {
     fi
 
     (cd "$work_dir/empty" \
-        && OPENCODE_CONFIG="$config" timeout -k 5s 30s opencode models openai --refresh) </dev/null 2>&1 \
-        || printf 'OpenCode model listing failed with exit status %s.\n' "$?"
+        && OPENCODE_CONFIG="$config" timeout -k 5s 30s opencode models openai --refresh >/dev/null) </dev/null 2>&1 \
+        || printf 'OpenCode model catalog refresh failed with exit status %s.\n' "$?"
 
     # An explicit title avoids a model request to name the session. The temporary directory makes it unique.
     (cd "$work_dir/empty" \
